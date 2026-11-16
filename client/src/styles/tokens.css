@@ -1,0 +1,26 @@
+/* GradeBook tokens — the vernacular of a marked exam paper. */
+:root {
+  --paper: #f5f7fa;        /* cool paper */
+  --sheet: #ffffff;        /* answer sheet */
+  --ink: #1c2b4a;          /* navy ink: text, buttons */
+  --graphite: #5e6673;     /* secondary text, "Not Graded" */
+  --rule: #d9e0ea;         /* ruled lines, card borders (decorative) */
+  --control: #7d8799;      /* input borders — 3.6:1 on white */
+  --mark: #b3261e;         /* teacher's red pen — scores, margin, deductions only */
+  --error: #8a1538;        /* form errors — boxed, never bare red */
+  --error-bg: #fdf0f3;
+  --focus: #2f6fdb;
+
+  --font: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* type scale (≈ 1.25 ratio) */
+  --t-sm: 0.875rem;
+  --t-base: 1rem;
+  --t-md: 1.25rem;
+  --t-lg: 1.75rem;
+  --t-xl: 2.25rem;
+
+  --gutter: 16px;
+  --measure: 720px;
+  --radius: 4px;
+}
