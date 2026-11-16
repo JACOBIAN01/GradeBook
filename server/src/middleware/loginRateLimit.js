@@ -9,6 +9,5 @@ export const loginRateLimit = rateLimit({
   legacyHeaders: false,
   skipSuccessfulRequests: true,
   keyGenerator: (req) => `login:${normalizeEmail(req.body?.email) || req.ip}`,
-  validate: { keyGeneratorIpFallback: false },
   message: { error: 'Too many login attempts. Try again in 15 minutes.' },
 });
