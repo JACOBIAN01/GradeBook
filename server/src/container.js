@@ -17,7 +17,7 @@ import { GrievanceController } from './controllers/GrievanceController.js';
  * (Dependency Injection / Dependency Inversion).
  */
 export function buildContainer() {
-  const sheetsClient = new SheetsClient({ keyFile: env.googleKeyFile, spreadsheetId: env.spreadsheetId });
+  const sheetsClient = new SheetsClient({ ...env.google, spreadsheetId: env.spreadsheetId });
   const cache = new CacheService({ ttlMs: 60_000 });
 
   const userRepository = new UserRepository({ sheetsClient, cache });

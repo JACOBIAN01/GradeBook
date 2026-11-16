@@ -5,8 +5,10 @@ import { google } from 'googleapis';
  * The only class that knows googleapis exists (Single Responsibility).
  */
 export class SheetsClient {
-  constructor({ keyFile, spreadsheetId }) {
+  /** Pass either `credentials` (parsed key JSON) or `keyFile` (path to it). */
+  constructor({ credentials, keyFile, spreadsheetId }) {
     const auth = new google.auth.GoogleAuth({
+      credentials,
       keyFile,
       scopes: ['https://www.googleapis.com/auth/spreadsheets'],
     });
