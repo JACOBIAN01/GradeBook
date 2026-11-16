@@ -1,0 +1,14 @@
+{
+  "name": "gradebook",
+  "private": true,
+  "type": "module",
+  "description": "Root package for the Vercel deployment. App code lives in /server and /client.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "install:all": "npm ci --prefix server && npm ci --prefix client",
+    "build": "npm run build --prefix client",
+    "test": "npm test --prefix server"
+  }
+}
