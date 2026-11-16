@@ -24,7 +24,7 @@ React (Vite) frontend, Node.js (Express) backend, Google Sheets as the only data
 
 ```bash
 cd server
-cp .env.example .env      # then set JWT_SECRET to a long random string
+cp .env.example .env      # then set JWT_SECRET and SPREADSHEET_ID
 npm install
 npm run dev               # http://localhost:4000
 ```
@@ -33,12 +33,12 @@ npm run dev               # http://localhost:4000
 
 | Key | Meaning |
 |---|---|
-| `PORT` | API port (default 4000) |
+| `PORT` | API port (default 4000, local only) |
 | `JWT_SECRET` | Secret used to sign login tokens |
-| `SPREADSHEET_ID` | ID of the Google Sheet |
-| `GOOGLE_KEY_FILE` | Path to the service-account JSON (relative to `/server`) |
-| `CLIENT_ORIGIN` | URL of the React app |
-| `NODE_ENV` | `production` makes the cookie `Secure` (needs HTTPS) |
+| `SPREADSHEET_ID` | ID of the Google Sheet (the part between `/d/` and `/edit` in its URL) |
+| `GOOGLE_KEY_FILE` | Path to the service-account JSON (relative to `/server`). Used locally |
+| `GOOGLE_SERVICE_ACCOUNT_JSON` | The key file's contents, base64-encoded or raw JSON. Used on Vercel; wins over `GOOGLE_KEY_FILE` if both are set |
+| `NODE_ENV` | `production` makes the cookie `Secure` (needs HTTPS). Automatic on Vercel |
 
 ### 3. Client
 
@@ -59,6 +59,32 @@ npm test
 
 Unit tests cover `AuthService`, `MarksService` and `GrievanceService`. `SheetsClient` is replaced by
 an in-memory `FakeSheetsClient`, so tests never touch the real sheet.
+
+## Deploy to Vercel
+
+The frontend and API deploy as **one Vercel project**, so they share a domain and the login cookie
+works without CORS. [`vercel.json`](vercel.json) builds `client/` as static files and sends `/api/*`
+to [`api/index.js`](api/index.js), which runs the same Express app as a serverless function.
+
+1. **Use a fresh service-account key for production.** Google Cloud → IAM → Service Accounts →
+   your account → Keys → Add key → JSON. Delete any key that has been shared or pasted anywhere.
+2. **Import the repo:** vercel.com → Add New → Project → pick this repository. Leave
+   Root Directory as the repo root; `vercel.json` sets the install, build and output settings.
+3. **Add environment variables** (Settings → Environment Variables, for Production and Preview):
+
+   | Name | Value |
+   |---|---|
+   | `JWT_SECRET` | A new random string. Don't reuse your local one |
+   | `SPREADSHEET_ID` | The Google Sheet ID |
+   | `GOOGLE_SERVICE_ACCOUNT_JSON` | `base64 -i path/to/new-key.json \| pbcopy`, then paste |
+
+   Don't set `PORT`, `GOOGLE_KEY_FILE` or `NODE_ENV`.
+4. **Deploy**, then sign in with a real student account and check the dashboard and grievance pages.
+   Environment variable changes need a redeploy (Deployments → ⋯ → Redeploy).
+
+**Limits on serverless:** the login rate limit and the 60s cache live in each function instance's
+memory. Vercel may run several instances and restart them, so the 5-tries limit is best-effort. For a
+strict limit, back `express-rate-limit` with a shared store such as Upstash Redis.
 
 ## Spreadsheet contract (do not change)
 
@@ -85,6 +111,8 @@ file for another student. The `users` tab is never returned by any endpoint.
 ## Architecture
 
 ```
+api/index.js        Vercel function entry: exports the Express app
+vercel.json         build settings + /api and SPA rewrites
 server/src
 ├── infra/          SheetsClient (googleapis wrapper), CacheService (60s TTL)
 ├── repositories/   UserRepository, MarksRepository, GrievanceRepository
