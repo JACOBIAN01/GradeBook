@@ -39,10 +39,11 @@ export default function GrievancePage() {
     return (
       <section className="confirmation paper" aria-live="polite">
         <h1 className="page-title">Grievance submitted</h1>
-        <p className="lede">Keep this reference ID. Quote it if you follow up on this grievance.</p>
+        <p className="lede">Keep this reference ID. Track its status and your instructor’s reply under My grievances.</p>
         <p className="reference">{submittedId}</p>
         <div className="actions">
-          <Link className="btn" to="/">Back to marks</Link>
+          <Link className="btn" to="/grievances">View my grievances</Link>
+          <Link className="btn btn--outline" to="/">Back to marks</Link>
           <button type="button" className="btn btn--outline" onClick={() => setSubmittedId('')}>
             Submit another
           </button>
