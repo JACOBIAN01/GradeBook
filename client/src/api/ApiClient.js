@@ -34,6 +34,18 @@ export class ApiClient {
     return this.request('POST', '/grievances', { category, text });
   }
 
+  getMyGrievances() {
+    return this.request('GET', '/me/grievances');
+  }
+
+  setGrievanceStatus(id, status) {
+    return this.request('PATCH', `/grievances/${encodeURIComponent(id)}/status`, { status });
+  }
+
+  getAisdComponents() {
+    return this.request('GET', '/me/components/aisd');
+  }
+
   async request(method, path, body) {
     let res;
     try {
