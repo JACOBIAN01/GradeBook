@@ -2,8 +2,10 @@ import { HttpError } from '../errors/HttpError.js';
 
 /** Builds a student's dashboard from their subject rows. */
 export class MarksService {
-  constructor({ marksRepository }) {
+  /** detailSubjects: subjects that have a per-form breakdown (e.g. ['AISD']). */
+  constructor({ marksRepository, detailSubjects = [] }) {
     this.marksRepository = marksRepository;
+    this.detailSubjects = detailSubjects;
   }
 
   async getDashboard(email) {
@@ -14,11 +16,11 @@ export class MarksService {
     return {
       name: first.name,
       urn: first.urn,
-      subjects: rows.map(MarksService.toSubject),
+      subjects: rows.map((row) => this.toSubject(row)),
     };
   }
 
-  static toSubject(row) {
+  toSubject(row) {
     const graded = row.marks !== '';
     return {
       subject: row.subject,
@@ -26,6 +28,7 @@ export class MarksService {
       marks: graded ? row.marks : null,
       maxMarks: row.maxMarks,
       remarks: MarksService.splitRemarks(row.remarks),
+      hasDetails: this.detailSubjects.includes(row.subject),
     };
   }
 

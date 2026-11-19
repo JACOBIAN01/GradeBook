@@ -31,6 +31,8 @@ export const env = Object.freeze({
   jwtSecret: required('JWT_SECRET'),
   spreadsheetId: required('SPREADSHEET_ID'),
   google: googleCredentials(),
+  // Optional: the AISD workbook with per-form details. Unset = feature switched off.
+  workbookSpreadsheetId: process.env.WORKBOOK_SPREADSHEET_ID?.trim() || null,
   // Vercel always serves over HTTPS, so the cookie can be Secure there.
   isProduction: process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL),
 });
