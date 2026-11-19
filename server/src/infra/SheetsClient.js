@@ -26,6 +26,16 @@ export class SheetsClient {
     return res.data.values ?? [];
   }
 
+  /** Writes one value, e.g. updateCell('Grievance', 'G12', 'Resolved'). */
+  async updateCell(name, a1, value) {
+    await this.sheets.spreadsheets.values.update({
+      spreadsheetId: this.spreadsheetId,
+      range: `'${name}'!${a1}`,
+      valueInputOption: 'RAW',
+      requestBody: { values: [[value]] },
+    });
+  }
+
   async appendRow(name, values) {
     await this.sheets.spreadsheets.values.append({
       spreadsheetId: this.spreadsheetId,
