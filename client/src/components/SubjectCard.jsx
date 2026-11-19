@@ -1,7 +1,7 @@
 import RemarksList from './RemarksList.jsx';
 
 /** One subject, drawn like a marked answer sheet: margin line, remarks, red-pen score. */
-export default function SubjectCard({ subject }) {
+export default function SubjectCard({ subject, children }) {
   const { subject: name, graded, marks, maxMarks, remarks } = subject;
   const label = graded
     ? `${name}: ${marks} out of ${maxMarks ?? 'unknown'}`
@@ -31,6 +31,9 @@ export default function SubjectCard({ subject }) {
       <div className="sheet__body">
         <RemarksList remarks={remarks} />
       </div>
+
+      {/* Optional extra content spanning the full card width, e.g. AISD form details. */}
+      {children && <div className="sheet__details">{children}</div>}
     </article>
   );
 }
