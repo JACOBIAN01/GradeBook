@@ -2,6 +2,8 @@
 //   - G1 "Status", H1 "Instructor Comment" headers
 //   - Dropdown (Pending / Resolved) on G2:G for instructors
 //   - Blank G cells on existing rows are filled with "Pending"; existing values are kept.
+//   - B (Category), D (Email) and F (URN) are kept as plain text: any dropdowns or
+//     smart chips there are removed (values stay the same).
 // Run from /server:  npm run setup:grievances
 import { google } from 'googleapis';
 import { env } from '../src/config/env.js';
@@ -55,4 +57,34 @@ await sheets.spreadsheets.batchUpdate({
   },
 });
 
-console.log(`Grievance tab ready: headers set, ${filled} blank statuses set to Pending, dropdown on G2:G${gridProperties.rowCount}.`);
+// 4. Plain text in B (Category), D (Email), F (URN): drop dropdowns, and rewrite the values
+//    as plain strings, which replaces any smart chips (e.g. email "person" chips).
+const PLAIN_COLUMNS = [1, 3, 5]; // B, D, F (0-based)
+await sheets.spreadsheets.batchUpdate({
+  spreadsheetId,
+  requestBody: {
+    requests: PLAIN_COLUMNS.map((col) => ({
+      setDataValidation: {
+        range: { sheetId, startRowIndex: 1, endRowIndex: gridProperties.rowCount, startColumnIndex: col, endColumnIndex: col + 1 },
+        // no `rule` = remove validation
+      },
+    })),
+  },
+});
+if (rows.length > 1) {
+  await sheets.spreadsheets.values.batchUpdate({
+    spreadsheetId,
+    requestBody: {
+      valueInputOption: 'RAW',
+      data: PLAIN_COLUMNS.map((col) => {
+        const letter = 'ABCDEFGH'[col];
+        return {
+          range: `'${GRIEVANCE_TAB}'!${letter}2:${letter}${rows.length}`,
+          values: rows.slice(1).map((r) => [r[col] ?? '']),
+        };
+      }),
+    },
+  });
+}
+
+console.log(`Grievance tab ready: headers set, ${filled} blank statuses set to Pending, dropdown on G2:G${gridProperties.rowCount}, B/D/F plain text.`);
