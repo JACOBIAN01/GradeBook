@@ -2,16 +2,13 @@ import { useEffect, useState } from 'react';
 import { api } from '../api/ApiClient.js';
 import ComponentSection from './ComponentSection.jsx';
 
-// An entry can stand for several forms (e.g. "Logs 1–2 (Google Form)" has count 2).
-const size = (e) => e.count ?? 1;
-const total = (list, status) => list.filter((e) => !status || e.status === status).reduce((n, e) => n + size(e), 0);
+const count = (list, status) => list.filter((e) => e.status === status).length;
 
 function submissionSummary(list, noun) {
-  const all = total(list);
-  if (all === 0) return '';
-  const done = all - total(list, 'not_submitted');
-  const delayed = total(list, 'delayed');
-  return `${done} of ${all} ${noun} submitted${delayed ? ` · ${delayed} delayed` : ''}`;
+  if (list.length === 0) return '';
+  const done = list.length - count(list, 'not_submitted');
+  const delayed = count(list, 'delayed');
+  return `${done} of ${list.length} ${noun} submitted${delayed ? ` · ${delayed} delayed` : ''}`;
 }
 
 /** Loads and shows every AISD form: bi-weekly logs, monthly reports, manager feedback. */
