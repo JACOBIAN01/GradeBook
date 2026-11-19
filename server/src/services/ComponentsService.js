@@ -54,20 +54,20 @@ export class ComponentsService {
   }
 
   /**
-   * Portal logs, numbered after any logs filled on the old Google Form. Those earlier
-   * logs have no dates in the workbook and count as on time, so they're shown as one row.
+   * All logs in order. The first ones were filled on the old Google Form: the workbook only
+   * has their count (no dates, no on-time flag), so they're plain "Log N · On time" rows.
+   * On time is set here, matching the Admin setting "Old Google Form entries count as on time".
+   * Portal logs are numbered after them.
    */
   toLogs(records, googleFormLogs = 0) {
     const h = this.config.headers;
-    const earlier = googleFormLogs > 0 ? [{
-      name: googleFormLogs === 1 ? 'Log 1 (Google Form)' : `Logs 1–${googleFormLogs} (Google Form)`,
-      count: googleFormLogs,
+    const earlier = Array.from({ length: googleFormLogs }, (_, i) => ({
+      name: `Log ${i + 1}`,
       releasedOn: null,
       submittedOn: null,
       daysTaken: null,
       status: STATUS.ON_TIME,
-      note: 'Filled on the earlier Google Form. Dates weren’t recorded; these count as on time.',
-    }] : [];
+    }));
 
     const portal = [...records]
       .sort((a, b) => pick(a, h.rolledOut).localeCompare(pick(b, h.rolledOut)))

@@ -83,14 +83,14 @@ describe('ComponentsService', () => {
     expect(biWeeklyLogs.at(-1)).toMatchObject({ releasedOn: '2026-08-28 03:30', status: 'on_time' });
   });
 
-  it('shows earlier Google Form logs as one on-time row and numbers portal logs after them', async () => {
+  it('shows earlier Google Form logs as plain on-time rows and numbers portal logs after them', async () => {
     workbookClient.tabs['AISD Raw - Bi-Weekly Logs'].push(['18', 'Ravi Kumar', '2026-08-28 03:30', '2026-08-29 09:00', 'Yes', '1.2', 'Yes']);
     const { biWeeklyLogs } = await service.getAisd('ravi@example.com');
-    expect(biWeeklyLogs.map((l) => [l.name, l.status, l.count ?? 1])).toEqual([
-      ['Logs 1–2 (Google Form)', 'on_time', 2],
-      ['Log 3', 'on_time', 1],
+    expect(biWeeklyLogs).toEqual([
+      { name: 'Log 1', releasedOn: null, submittedOn: null, daysTaken: null, status: 'on_time' },
+      { name: 'Log 2', releasedOn: null, submittedOn: null, daysTaken: null, status: 'on_time' },
+      expect.objectContaining({ name: 'Log 3', releasedOn: '2026-08-28 03:30', status: 'on_time' }),
     ]);
-    expect(biWeeklyLogs[0]).toMatchObject({ releasedOn: null, submittedOn: null });
   });
 
   it('never returns another student\'s rows', async () => {
