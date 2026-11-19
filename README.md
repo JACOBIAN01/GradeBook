@@ -130,9 +130,14 @@ GradeBook reads these tabs, matching columns **by header name** (see `server/src
 | `Admin` | Bi-weekly cutoff (7 days), Monthly report cutoff (10 days), highest rating (5) |
 
 On time / delayed is taken from the workbook's own "On time?" column, which already applies the Admin
-cutoffs. Logs filled on the old Google Form have no dates, so they appear as one row ("Logs 1–3 (Google
-Form)") counted as on time. If a fill date is earlier than its release date (a data-entry issue), the
-fill date is hidden rather than shown as a contradiction.
+cutoffs. Logs filled on the old Google Form only have a count in the workbook (no dates), so they
+appear first as plain "Log 1", "Log 2"… rows marked **On time** (set in code, matching the Admin
+setting "Old Google Form entries count as on time"); portal logs are numbered after them. If a fill
+date is earlier than its release date (a data-entry issue), the fill date is hidden rather than shown
+as a contradiction.
+
+The `Grievance` tab's B (Category), D (Email) and F (URN) are kept as plain text; re-running
+`npm run setup:grievances` removes any dropdowns or smart chips that appear there.
 
 ## API
 
