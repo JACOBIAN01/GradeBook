@@ -143,7 +143,7 @@ h1, h2, p, ul { margin: 0; }
 .sheet {
   display: grid;
   grid-template-columns: 1fr auto;
-  grid-template-areas: "title score" "body score";
+  grid-template-areas: "title score" "body score" "details details";
   column-gap: 24px;
   row-gap: 10px;
 }
@@ -271,6 +271,109 @@ h1, h2, p, ul { margin: 0; }
   word-break: break-all;
 }
 .actions { margin-top: 28px; display: flex; gap: 12px; flex-wrap: wrap; }
+.actions--tight { margin-top: 0; }
+
+/* ---------- AISD form details (inside the AISD sheet) ---------- */
+.sheet__details { grid-area: details; margin-top: 10px; }
+.components { border-top: 1px solid var(--rule); }
+.components__status { margin-top: 12px; color: var(--graphite); font-size: var(--t-sm); }
+
+.component { border-bottom: 1px solid var(--rule); }
+.component__summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-height: 44px;
+  padding: 12px 0;
+  cursor: pointer;
+  list-style: none;
+}
+.component__summary::-webkit-details-marker { display: none; }
+.component__title { font-weight: 700; }
+/* Disclosure caret drawn with CSS so it rotates when open. */
+.component__title::before {
+  content: "";
+  display: inline-block;
+  width: 0.45em; height: 0.45em;
+  margin-right: 10px;
+  border-right: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+  transform: translateY(-0.15em) rotate(-45deg);
+  transition: transform 150ms ease;
+}
+.component[open] .component__title::before { transform: translateY(-0.25em) rotate(45deg); }
+.component__count { color: var(--graphite); font-size: var(--t-sm); }
+.component__empty, .component__footnote { color: var(--graphite); font-size: var(--t-sm); padding-bottom: 14px; }
+
+.component__list { list-style: none; padding: 0 0 6px; margin: 0; }
+.entry {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "name chip" "dates dates" "extra extra";
+  align-items: center;
+  gap: 4px 16px;
+  padding: 10px 0;
+  border-top: 1px dashed var(--rule);
+  font-size: var(--t-sm);
+  font-variant-numeric: tabular-nums;
+}
+.entry__name { grid-area: name; font-weight: 700; font-size: var(--t-base); }
+.entry .chip { grid-area: chip; }
+.entry__dates { grid-area: dates; display: flex; flex-wrap: wrap; gap: 2px 24px; }
+.entry__label { color: var(--graphite); }
+.entry__extra {
+  grid-area: extra;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  color: var(--graphite);
+}
+.entry__note { font-style: italic; }
+
+.chip {
+  justify-self: end;
+  padding: 3px 10px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+.chip--delayed { border-color: var(--mark); color: var(--mark); }
+.chip--not_submitted { border: 1.5px dashed var(--graphite); color: var(--graphite); }
+
+.ratings { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.ratings li { padding: 2px 8px; border: 1px solid var(--rule); border-radius: var(--radius); color: var(--ink); }
+.ratings strong { color: var(--mark); }
+
+/* ---------- My grievances ---------- */
+.my-grievances .student { margin-bottom: 0; }
+.grievance-item { display: grid; gap: 14px; }
+.grievance-item__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.grievance-item__subject { font-size: var(--t-md); font-weight: 700; }
+.grievance-item__meta { color: var(--graphite); font-size: var(--t-sm); }
+.grievance-item__id { font-variant-numeric: tabular-nums; }
+.grievance-item__status { display: grid; gap: 4px; min-width: 9.5rem; }
+.grievance-item__status select {
+  padding: 8px 10px;
+  border: 1.5px solid var(--control);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+}
+.grievance-item--resolved .grievance-item__status select { border-color: var(--ink); background: var(--paper); }
+.grievance-item__saving { color: var(--graphite); font-size: var(--t-sm); }
+.grievance-item__text summary { cursor: pointer; color: var(--graphite); font-size: var(--t-sm); min-height: 24px; }
+.grievance-item__text p { margin-top: 8px; white-space: pre-wrap; max-width: 65ch; }
+.reply { padding: 12px 14px; background: var(--paper); border-left: 3px solid var(--ink); }
+.reply--empty { border-left-color: var(--rule); }
+.reply__label { font-size: var(--t-sm); font-weight: 700; }
+.reply__text { margin-top: 2px; white-space: pre-wrap; }
+.reply--empty .reply__text { color: var(--graphite); }
 
 /* ---------- Small screens ---------- */
 @media (max-width: 560px) {
@@ -278,8 +381,10 @@ h1, h2, p, ul { margin: 0; }
   .page-title { font-size: var(--t-lg); }
   .sheet {
     grid-template-columns: 1fr;
-    grid-template-areas: "title" "score" "body";
+    grid-template-areas: "title" "score" "body" "details";
   }
+  .student .actions { width: 100%; }
+  .student .actions .btn { flex: 1 1 auto; }
   .paper { padding: 18px 16px 18px 36px; }
   .paper::before { left: 20px; }
   .score { justify-self: start; margin-left: -8px; }
