@@ -18,37 +18,93 @@ describe('GrievanceService', () => {
       marksRepository: new MarksRepository({ sheetsClient, cache, subjectTabs: SUBJECT_TABS }),
     });
     service = new GrievanceService({
-      grievanceRepository: new GrievanceRepository({ sheetsClient }),
+      grievanceRepository: new GrievanceRepository({ sheetsClient, cache }),
       marksService,
       now: () => 1763290000000,
     });
   });
 
-  it('appends a row with ID, category, text and the student\'s details', async () => {
-    const { id } = await service.submit('asha@example.com', 'AISD', '  Please recheck Q3  ');
-    expect(id).toMatch(/^GRV-1763290000000[A-Z0-9]{4}$/);
-    const rows = sheetsClient.tabs.Grievance;
-    expect(rows).toHaveLength(2);
-    expect(rows[1]).toEqual([id, 'AISD', 'Please recheck Q3', 'asha@example.com', 'Asha Rao', 'URN001']);
+  const lastRow = () => sheetsClient.tabs.Grievance.at(-1);
+
+  describe('submit', () => {
+    it('appends a Pending row with the student\'s details and an empty comment', async () => {
+      const { id } = await service.submit('asha@example.com', 'AISD', '  Please recheck Q3  ');
+      expect(id).toMatch(/^GRV-1763290000000[A-Z0-9]{4}$/);
+      expect(lastRow()).toEqual([id, 'AISD', 'Please recheck Q3', 'asha@example.com', 'Asha Rao', 'URN001', 'Pending', '']);
+    });
+
+    it('rejects a subject the student is not enrolled in', async () => {
+      const before = sheetsClient.tabs.Grievance.length;
+      await expect(service.submit('asha@example.com', 'SPM', 'text')).rejects.toMatchObject({ status: 400 });
+      expect(sheetsClient.tabs.Grievance).toHaveLength(before);
+    });
+
+    it('requires text', async () => {
+      await expect(service.submit('asha@example.com', 'AISD', '   ')).rejects.toMatchObject({ status: 400 });
+    });
+
+    it('enforces the 1000-character limit', async () => {
+      const ok = 'a'.repeat(MAX_GRIEVANCE_LENGTH);
+      await expect(service.submit('asha@example.com', 'AISD', ok)).resolves.toHaveProperty('id');
+      await expect(service.submit('asha@example.com', 'AISD', ok + 'a')).rejects.toMatchObject({ status: 400 });
+    });
+
+    it('generates distinct IDs for the same timestamp', () => {
+      const ids = new Set(Array.from({ length: 50 }, () => service.generateId()));
+      expect(ids.size).toBeGreaterThan(45);
+    });
   });
 
-  it('rejects a subject the student is not enrolled in', async () => {
-    await expect(service.submit('asha@example.com', 'SPM', 'text')).rejects.toMatchObject({ status: 400 });
-    expect(sheetsClient.tabs.Grievance).toHaveLength(1);
+  describe('listMine', () => {
+    it('returns only the student\'s own grievances, blank status as Pending', async () => {
+      const list = await service.listMine('asha@example.com');
+      expect(list).toEqual([
+        expect.objectContaining({ id: 'GRV-1700000000000AAAA', status: 'Pending', comment: '', submittedAt: 1700000000000 }),
+      ]);
+    });
+
+    it('includes the instructor comment and sorts newest first', async () => {
+      await service.submit('ravi@example.com', 'SPM', 'Second one');
+      const list = await service.listMine('ravi@example.com');
+      expect(list.map((g) => g.text)).toEqual(['Second one', 'Ravi asks']);
+      expect(list[1]).toMatchObject({ status: 'Resolved', comment: 'Rechecked, marks are correct.' });
+    });
+
+    it('shows a new grievance immediately (cache is invalidated on append)', async () => {
+      await service.listMine('asha@example.com'); // warms the cache
+      await service.submit('asha@example.com', 'AISD', 'Fresh');
+      expect((await service.listMine('asha@example.com')).map((g) => g.text)).toContain('Fresh');
+    });
   });
 
-  it('requires text', async () => {
-    await expect(service.submit('asha@example.com', 'AISD', '   ')).rejects.toMatchObject({ status: 400 });
-  });
+  describe('setStatus', () => {
+    it('updates column G of the student\'s own row, both ways', async () => {
+      await service.setStatus('asha@example.com', 'GRV-1700000000000AAAA', 'Resolved');
+      expect(sheetsClient.tabs.Grievance[1][6]).toBe('Resolved');
+      await service.setStatus('asha@example.com', 'GRV-1700000000000AAAA', 'Pending');
+      expect(sheetsClient.tabs.Grievance[1][6]).toBe('Pending');
+    });
 
-  it('enforces the 1000-character limit', async () => {
-    const ok = 'a'.repeat(MAX_GRIEVANCE_LENGTH);
-    await expect(service.submit('asha@example.com', 'AISD', ok)).resolves.toHaveProperty('id');
-    await expect(service.submit('asha@example.com', 'AISD', ok + 'a')).rejects.toMatchObject({ status: 400 });
-  });
+    it('is visible right away even after a cached read', async () => {
+      await service.listMine('asha@example.com');
+      await service.setStatus('asha@example.com', 'GRV-1700000000000AAAA', 'Resolved');
+      expect((await service.listMine('asha@example.com'))[0].status).toBe('Resolved');
+    });
 
-  it('generates distinct IDs for the same timestamp', () => {
-    const ids = new Set(Array.from({ length: 50 }, () => service.generateId()));
-    expect(ids.size).toBeGreaterThan(45);
+    it('returns 404 for another student\'s grievance and leaves it unchanged', async () => {
+      await expect(service.setStatus('asha@example.com', 'GRV-1700000000001BBBB', 'Pending'))
+        .rejects.toMatchObject({ status: 404 });
+      expect(sheetsClient.tabs.Grievance[2][6]).toBe('Resolved');
+    });
+
+    it('rejects statuses other than Pending or Resolved', async () => {
+      await expect(service.setStatus('asha@example.com', 'GRV-1700000000000AAAA', 'Closed'))
+        .rejects.toMatchObject({ status: 400 });
+    });
+
+    it('never touches the instructor comment', async () => {
+      await service.setStatus('ravi@example.com', 'GRV-1700000000001BBBB', 'Pending');
+      expect(sheetsClient.tabs.Grievance[2][7]).toBe('Rechecked, marks are correct.');
+    });
   });
 });
