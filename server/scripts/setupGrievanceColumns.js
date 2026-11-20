@@ -4,6 +4,7 @@
 //   - Blank G cells on existing rows are filled with "Pending"; existing values are kept.
 //   - B (Category), D (Email) and F (URN) are kept as plain text: any dropdowns or
 //     smart chips there are removed (values stay the same).
+//   - Status colours on G: Pending = soft amber, Resolved = soft green (conditional formatting).
 // Run from /server:  npm run setup:grievances
 import { google } from 'googleapis';
 import { env } from '../src/config/env.js';
@@ -87,4 +88,46 @@ if (rows.length > 1) {
   });
 }
 
-console.log(`Grievance tab ready: headers set, ${filled} blank statuses set to Pending, dropdown on G2:G${gridProperties.rowCount}, B/D/F plain text.`);
+// 5. Status colours. Remove this script's earlier rules (same column + same status text),
+//    then add them fresh, so re-running never stacks duplicates.
+const STATUS_STYLES = {
+  [GRIEVANCE_STATUS.PENDING]: { bg: '#FEF3D7', fg: '#8A5300' },  // soft amber
+  [GRIEVANCE_STATUS.RESOLVED]: { bg: '#E3F4E8', fg: '#1E6B3A' }, // soft green
+};
+const rgb = (hex) => ({
+  red: parseInt(hex.slice(1, 3), 16) / 255,
+  green: parseInt(hex.slice(3, 5), 16) / 255,
+  blue: parseInt(hex.slice(5, 7), 16) / 255,
+});
+const existing = (await sheets.spreadsheets.get({ spreadsheetId, fields: 'sheets(properties(sheetId),conditionalFormats)' }))
+  .data.sheets.find((s) => s.properties.sheetId === sheetId).conditionalFormats ?? [];
+const ours = existing
+  .map((rule, index) => ({ rule, index }))
+  .filter(({ rule }) => rule.ranges?.some((r) => r.startColumnIndex === 6 && r.endColumnIndex === 7)
+    && rule.booleanRule?.condition?.type === 'TEXT_EQ'
+    && Object.keys(STATUS_STYLES).includes(rule.booleanRule.condition.values?.[0]?.userEnteredValue))
+  .map(({ index }) => index)
+  .sort((a, b) => b - a); // delete from the end so indexes stay valid
+const statusRange = { sheetId, startRowIndex: 1, endRowIndex: gridProperties.rowCount, startColumnIndex: 6, endColumnIndex: 7 };
+await sheets.spreadsheets.batchUpdate({
+  spreadsheetId,
+  requestBody: {
+    requests: [
+      ...ours.map((index) => ({ deleteConditionalFormatRule: { sheetId, index } })),
+      ...Object.entries(STATUS_STYLES).map(([status, { bg, fg }], index) => ({
+        addConditionalFormatRule: {
+          index,
+          rule: {
+            ranges: [statusRange],
+            booleanRule: {
+              condition: { type: 'TEXT_EQ', values: [{ userEnteredValue: status }] },
+              format: { backgroundColor: rgb(bg), textFormat: { foregroundColor: rgb(fg), bold: true } },
+            },
+          },
+        },
+      })),
+    ],
+  },
+});
+
+console.log(`Grievance tab ready: headers set, ${filled} blank statuses set to Pending, dropdown on G2:G${gridProperties.rowCount}, B/D/F plain text, status colours on G.`);
