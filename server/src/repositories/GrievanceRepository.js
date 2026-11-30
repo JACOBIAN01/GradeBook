@@ -3,7 +3,8 @@ import { GRIEVANCE_TAB } from '../config/subjects.js';
 export const GRIEVANCE_STATUS = Object.freeze({ PENDING: 'Pending', RESOLVED: 'Resolved' });
 
 // Column positions (0-based) and letters in the Grievance tab.
-// A=ID, B=Category, C=Text, D=Email, E=Name, F=URN, G=Status, H=Instructor Comment
+// A=ID, B=Category, C=Text, D=Email, E=Name, F=URN, G=Status, H=Instructor Comment,
+// I=Submitted At (IST text, for instructors; the app reads the time from the ID)
 const COL = { id: 0, category: 1, text: 2, email: 3, status: 6, comment: 7 };
 const STATUS_COLUMN_LETTER = 'G';
 
@@ -17,9 +18,9 @@ export class GrievanceRepository {
     this.cache = cache;
   }
 
-  async append({ id, category, text, email, name, urn }) {
+  async append({ id, category, text, email, name, urn, submittedAt }) {
     await this.sheetsClient.appendRow(GRIEVANCE_TAB, [
-      id, category, text, email, name, urn, GRIEVANCE_STATUS.PENDING, '',
+      id, category, text, email, name, urn, GRIEVANCE_STATUS.PENDING, '', submittedAt,
     ]);
     this.cache.invalidate(GRIEVANCE_TAB);
   }

@@ -1,7 +1,9 @@
-// One-time (safe to re-run) setup of the Grievance tab's Status and Instructor Comment columns.
-//   - G1 "Status", H1 "Instructor Comment" headers
+// One-time (safe to re-run) setup of the Grievance tab's Status, Instructor Comment and Submitted At columns.
+//   - G1 "Status", H1 "Instructor Comment", I1 "Submitted At" headers. Stops before changing
+//     anything if column I is already used for something else.
 //   - Dropdown (Pending / Resolved) on G2:G for instructors
 //   - Blank G cells on existing rows are filled with "Pending"; existing values are kept.
+//   - Blank I cells are filled with the IST time from the grievance ID; existing values are kept.
 //   - B (Category), D (Email) and F (URN) are kept as plain text: any dropdowns or
 //     smart chips there are removed (values stay the same).
 //   - Status colours on G: Pending = soft amber, Resolved = soft green (conditional formatting).
@@ -9,7 +11,12 @@
 import { google } from 'googleapis';
 import { env } from '../src/config/env.js';
 import { GRIEVANCE_TAB } from '../src/config/subjects.js';
+import { formatIst } from '../src/lib/formatIst.js';
 import { GRIEVANCE_STATUS } from '../src/repositories/GrievanceRepository.js';
+import { GrievanceService } from '../src/services/GrievanceService.js';
+
+const SUBMITTED_AT_HEADER = 'Submitted At';
+const SUBMITTED_AT_COL = 8; // I (0-based)
 
 const auth = new google.auth.GoogleAuth({ ...env.google, scopes: ['https://www.googleapis.com/auth/spreadsheets'] });
 const sheets = google.sheets({ version: 'v4', auth });
@@ -20,16 +27,34 @@ const tab = meta.data.sheets.find((s) => s.properties.title === GRIEVANCE_TAB);
 if (!tab) throw new Error(`Tab "${GRIEVANCE_TAB}" not found.`);
 const { sheetId, gridProperties } = tab.properties;
 
+// 0. Read the tab and make sure column I is free (or already ours) before changing anything.
+//    Reads the whole tab, so it also works when the sheet has fewer than 9 columns.
+const rows = (await sheets.spreadsheets.values.get({ spreadsheetId, range: `'${GRIEVANCE_TAB}'` })).data.values ?? [];
+const submittedAtCell = (r) => String(r?.[SUBMITTED_AT_COL] ?? '').trim();
+const currentHeader = submittedAtCell(rows[0]);
+if (currentHeader && currentHeader !== SUBMITTED_AT_HEADER) {
+  throw new Error(`Column I is already used for "${currentHeader}". Nothing was changed.`);
+}
+if (!currentHeader && rows.slice(1).some(submittedAtCell)) {
+  throw new Error('Column I has data but no header. Nothing was changed.');
+}
+const missingColumns = SUBMITTED_AT_COL + 1 - gridProperties.columnCount;
+if (missingColumns > 0) {
+  await sheets.spreadsheets.batchUpdate({
+    spreadsheetId,
+    requestBody: { requests: [{ appendDimension: { sheetId, dimension: 'COLUMNS', length: missingColumns } }] },
+  });
+}
+
 // 1. Headers
 await sheets.spreadsheets.values.update({
   spreadsheetId,
-  range: `'${GRIEVANCE_TAB}'!G1:H1`,
+  range: `'${GRIEVANCE_TAB}'!G1:I1`,
   valueInputOption: 'RAW',
-  requestBody: { values: [['Status', 'Instructor Comment']] },
+  requestBody: { values: [['Status', 'Instructor Comment', SUBMITTED_AT_HEADER]] },
 });
 
 // 2. Fill blank statuses on rows that have a grievance ID
-const rows = (await sheets.spreadsheets.values.get({ spreadsheetId, range: `'${GRIEVANCE_TAB}'!A:G` })).data.values ?? [];
 const statusColumn = rows.slice(1).map((r) => [r[0] ? (String(r[6] ?? '').trim() || GRIEVANCE_STATUS.PENDING) : (r[6] ?? '')]);
 const filled = rows.slice(1).filter((r) => r[0] && !String(r[6] ?? '').trim()).length;
 if (statusColumn.length > 0) {
@@ -38,6 +63,23 @@ if (statusColumn.length > 0) {
     range: `'${GRIEVANCE_TAB}'!G2:G${rows.length}`,
     valueInputOption: 'RAW',
     requestBody: { values: statusColumn },
+  });
+}
+
+// 2b. Fill blank Submitted At cells from the time in the grievance ID
+const submittedAtColumn = rows.slice(1).map((r) => {
+  const current = r[SUBMITTED_AT_COL] ?? '';
+  if (submittedAtCell(r)) return [current];
+  const ms = GrievanceService.timestampFromId(String(r[0] ?? '').trim());
+  return [ms === null ? current : formatIst(ms)];
+});
+const timesFilled = rows.slice(1).filter((r, i) => !submittedAtCell(r) && submittedAtColumn[i][0]).length;
+if (timesFilled > 0) {
+  await sheets.spreadsheets.values.update({
+    spreadsheetId,
+    range: `'${GRIEVANCE_TAB}'!I2:I${rows.length}`,
+    valueInputOption: 'RAW',
+    requestBody: { values: submittedAtColumn },
   });
 }
 
@@ -130,4 +172,4 @@ await sheets.spreadsheets.batchUpdate({
   },
 });
 
-console.log(`Grievance tab ready: headers set, ${filled} blank statuses set to Pending, dropdown on G2:G${gridProperties.rowCount}, B/D/F plain text, status colours on G.`);
+console.log(`Grievance tab ready: headers set, ${filled} blank statuses set to Pending, ${timesFilled} blank Submitted At cells filled, dropdown on G2:G${gridProperties.rowCount}, B/D/F plain text, status colours on G.`);

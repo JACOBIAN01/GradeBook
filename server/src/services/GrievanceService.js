@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { HttpError } from '../errors/HttpError.js';
+import { formatIst } from '../lib/formatIst.js';
 import { GRIEVANCE_STATUS } from '../repositories/GrievanceRepository.js';
 
 export const MAX_GRIEVANCE_LENGTH = 1000;
@@ -29,8 +30,10 @@ export class GrievanceService {
     }
 
     const id = this.generateId();
+    // Taken from the ID so the sheet's Submitted At always matches it.
+    const submittedAt = formatIst(GrievanceService.timestampFromId(id));
     await this.grievanceRepository.append({
-      id, category, text, email, name: dashboard.name, urn: dashboard.urn,
+      id, category, text, email, name: dashboard.name, urn: dashboard.urn, submittedAt,
     });
     return { id };
   }

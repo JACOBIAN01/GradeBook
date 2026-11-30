@@ -86,7 +86,7 @@ export const sampleTabs = () => ({
     ['URN002', 'Ravi Kumar', 'ravi@example.com', '19.00', ''],
   ],
   Grievance: [
-    ['Grievance ID', 'Grievance Category', 'Grievance Text', "Student's email", "Student's Name", "Student's URN", 'Status', 'Instructor Comment'],
+    ['Grievance ID', 'Grievance Category', 'Grievance Text', "Student's email", "Student's Name", "Student's URN", 'Status', 'Instructor Comment', 'Submitted At'],
     // An older row from before the Status column existed (blank status = Pending).
     ['GRV-1700000000000AAAA', 'AISD', 'Old one', 'asha@example.com', 'Asha Rao', 'URN001'],
     ['GRV-1700000000001BBBB', 'SPM', 'Ravi asks', 'ravi@example.com', 'Ravi Kumar', 'URN002', 'Resolved', 'Rechecked, marks are correct.'],
