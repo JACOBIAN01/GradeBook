@@ -47,10 +47,10 @@ npm run dev               # http://localhost:4000
 | `NODE_ENV` | `production` makes the cookie `Secure` (needs HTTPS). Automatic on Vercel |
 | `WORKBOOK_SPREADSHEET_ID` | Optional. ID of the AISD workbook. Unset = AISD form details are hidden |
 
-One-time sheet setup for grievance status (safe to re-run; it only fills blank statuses):
+One-time sheet setup for the grievance columns (safe to re-run; it only fills blank statuses and submission times):
 
 ```bash
-npm run setup:grievances   # adds G "Status" (Pending/Resolved dropdown) and H "Instructor Comment"
+npm run setup:grievances   # adds G "Status" (Pending/Resolved dropdown), H "Instructor Comment" and I "Submitted At" (IST)
 ```
 
 ### 3. Client
@@ -106,7 +106,7 @@ strict limit, back `express-rate-limit` with a shared store such as Upstash Redi
 |---|---|
 | `users` | A Email (lowercase), B Password (5-char hex, compared as string) |
 | `AISD`, `PEIE`, `Economics`, `Entrepreneurship`, `Combinatorics`, `SPM` | A URN, B Name, C Email, D Marks (header contains `(out of N)`), E Remarks |
-| `Grievance` | A ID, B Category, C Text, D Student's email, E Student's Name, F Student's URN, **G Status** (Pending / Resolved dropdown), **H Instructor Comment** |
+| `Grievance` | A ID, B Category, C Text, D Student's email, E Student's Name, F Student's URN, **G Status** (Pending / Resolved dropdown), **H Instructor Comment**, **I Submitted At** (IST text, `YYYY-MM-DD HH:mm`) |
 
 To add a subject, add a tab with the same columns and list its name in `server/src/config/subjects.js`.
 
@@ -115,7 +115,8 @@ To add a subject, add a tab with the same columns and list its name in `server/s
 - Type your reply in column **H (Instructor Comment)** of that grievance's row. Students see it on
   *My grievances* within about a minute.
 - Change column **G (Status)** with its dropdown. Students can also change it from their side.
-- Don't insert columns before H or reorder A–H; adding rows, sorting and filtering are fine.
+- Column **I (Submitted At)** is filled in automatically when a student submits.
+- Don't insert columns before I or reorder A–I; adding rows, sorting and filtering are fine.
 
 ### AISD workbook (separate spreadsheet, read-only)
 

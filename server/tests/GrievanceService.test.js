@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { FakeSheetsClient, sampleTabs } from './fakes/FakeSheetsClient.js';
 import { CacheService } from '../src/infra/CacheService.js';
+import { formatIst } from '../src/lib/formatIst.js';
 import { MarksRepository } from '../src/repositories/MarksRepository.js';
 import { GrievanceRepository } from '../src/repositories/GrievanceRepository.js';
 import { MarksService } from '../src/services/MarksService.js';
@@ -27,10 +28,10 @@ describe('GrievanceService', () => {
   const lastRow = () => sheetsClient.tabs.Grievance.at(-1);
 
   describe('submit', () => {
-    it('appends a Pending row with the student\'s details and an empty comment', async () => {
+    it('appends a Pending row with the student\'s details, an empty comment and the IST time', async () => {
       const { id } = await service.submit('asha@example.com', 'AISD', '  Please recheck Q3  ');
       expect(id).toMatch(/^GRV-1763290000000[A-Z0-9]{4}$/);
-      expect(lastRow()).toEqual([id, 'AISD', 'Please recheck Q3', 'asha@example.com', 'Asha Rao', 'URN001', 'Pending', '']);
+      expect(lastRow()).toEqual([id, 'AISD', 'Please recheck Q3', 'asha@example.com', 'Asha Rao', 'URN001', 'Pending', '', '2025-11-16 16:16']);
     });
 
     it('rejects a subject the student is not enrolled in', async () => {
@@ -52,6 +53,13 @@ describe('GrievanceService', () => {
     it('generates distinct IDs for the same timestamp', () => {
       const ids = new Set(Array.from({ length: 50 }, () => service.generateId()));
       expect(ids.size).toBeGreaterThan(45);
+    });
+  });
+
+  describe('formatIst', () => {
+    it('rolls over to the next day at midnight IST, shown as 00:00', () => {
+      expect(formatIst(Date.UTC(2025, 11, 31, 18, 29))).toBe('2025-12-31 23:59');
+      expect(formatIst(Date.UTC(2025, 11, 31, 18, 30))).toBe('2026-01-01 00:00');
     });
   });
 
@@ -100,6 +108,12 @@ describe('GrievanceService', () => {
     it('rejects statuses other than Pending or Resolved', async () => {
       await expect(service.setStatus('asha@example.com', 'GRV-1700000000000AAAA', 'Closed'))
         .rejects.toMatchObject({ status: 400 });
+    });
+
+    it('never touches Submitted At', async () => {
+      const { id } = await service.submit('asha@example.com', 'AISD', 'Please recheck');
+      await service.setStatus('asha@example.com', id, 'Resolved');
+      expect(lastRow().slice(6)).toEqual(['Resolved', '', '2025-11-16 16:16']);
     });
 
     it('never touches the instructor comment', async () => {
